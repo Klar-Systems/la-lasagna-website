@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "description": "La Lasagna Helsinki — static site + reservation mail function",
+  "scripts": {
+    "test": "node tools/check-suggest-email.mjs"
+  },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",
     "resend": "^4.8.0"
