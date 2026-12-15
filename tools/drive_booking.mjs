@@ -500,6 +500,24 @@ cases.push(["RESEND every other answer to Send again says the right thing", asyn
   if (await js(visible(q('[data-klar="book-ok"]')))) throw new Error("the held panel stayed");
 }]);
 
+cases.push(["RESEND already booked, a server error or a stray 2xx keep the guest on the held screen", async () => {
+  const dup = { status: 409, once: true, body: { code: "DUPLICATE_BOOKING", error: "dup" } };
+  const boom = { status: 500, once: true, body: { error: "boom" } };
+  const stray = { status: 200, once: true, body: {} };
+  await openForm({ api: { availability: [avail()], book: [held(), dup, boom, stray] } });
+  await fill();
+  await book();
+  await waitFor(visible(RESEND));
+  await click(RESEND);
+  await waitFor(`${text(RSTATUS)}.indexOf('You already have a booking for this day. Look for the confirmation in your email.') !== -1`);
+  await click(RESEND);
+  await waitFor(`${text(RSTATUS)}.indexOf('connection failed') !== -1`);
+  await js(`document.querySelector(${JSON.stringify(RSTATUS)}).textContent = ''`);
+  await click(RESEND);
+  await waitFor(`${text(RSTATUS)}.indexOf('connection failed') !== -1`);
+  if (!(await js(visible(q('[data-klar="book-ok"]')))) || (await js(visible(q('[data-klar="book-live"]'))))) throw new Error("the guest was thrown back to the form");
+}]);
+
 /* ---- run ---- */
 let failed = 0, ran = 0;
 console.log(`serving ${rev ? "commit " + rev : "the working tree"} from ${ORIGIN}`);

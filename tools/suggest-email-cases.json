@@ -140,6 +140,18 @@
     [
       "anna@suomi24.fl",
       "anna@suomi24.fi"
+    ],
+    [
+      "anna@mca.com",
+      "anna@mac.com"
+    ],
+    [
+      "anna@me.cmo",
+      "anna@me.com"
+    ],
+    [
+      "anna@aol.co",
+      "anna@aol.com"
     ]
   ],
   "valid": [
@@ -189,6 +201,12 @@
     "anna@gm ail.com",
     "anna@hotmail.no",
     "anna@yahoo.de",
-    "anna@live.nl"
+    "anna@live.nl",
+    "anna@ge.com",
+    "anna@we.com",
+    "anna@max.com",
+    "anna@gmailer.com",
+    "anna@firma.vet",
+    "anna@firma.men"
   ]
 }

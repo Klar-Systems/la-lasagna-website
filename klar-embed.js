@@ -406,6 +406,7 @@
       verifySending: 'Lähetetään…',
       verifyResent: 'Uusi linkki lähetettiin osoitteeseen {email}.',
       emailSuggest: 'Tarkoititko {email}?',
+      verifyAlreadyBooked: 'Sinulla on jo varaus tälle päivälle. Katso vahvistus sähköpostistasi.',
       /* `{fields}` is the list of the ones actually left empty, built at the
          click. The old copy named all five every time. */
       bookFields: 'Täytä vielä {fields}.',
@@ -548,6 +549,7 @@
       verifySending: 'Sending…',
       verifyResent: 'We sent a new link to {email}.',
       emailSuggest: 'Did you mean {email}?',
+      verifyAlreadyBooked: 'You already have a booking for this day. Look for the confirmation in your email.',
       bookFields: 'Still needed: {fields}.',
       fieldDate: 'the date',
       fieldTime: 'a time',
@@ -873,7 +875,8 @@
     var single = { gmail: 'gmail.com', googlemail: 'googlemail.com', icloud: 'icloud.com',
       ymail: 'ymail.com', protonmail: 'protonmail.com', luukku: 'luukku.com', welho: 'welho.com' };
     // Real endings one letter away from com/net/org/info: never "corrected".
-    var realTld = ['cam', 'mom', 'new', 'nec', 'bet', 'pet', 'one', 'ong', 'ngo', 'jet', 'ink', 'inc', 'int', 'nrw'];
+    var realTld = ['cam', 'mom', 'new', 'nec', 'bet', 'pet', 'one', 'ong', 'ngo', 'jet', 'ink', 'inc', 'int', 'nrw',
+      'vet', 'get', 'men', 'fit', 'fin', 'ooo', 'cfd'];
     var commonTld = ['com', 'net', 'org', 'info'];
 
     function distance(a, b) {
@@ -919,8 +922,19 @@
     var name = namePart(domain);
     if (Object.prototype.hasOwnProperty.call(single, name)) return local + '@' + single[name];
 
+    // The provider's name may be one slip away (gmial, hotnail, outlok), never
+    // two: "gmailer.com" is somebody's real domain. A short name (me, mac, aol,
+    // live) is only a swap of two letters: "ge.com" and "max.com" are real.
+    function nameClose(typed, knownName) {
+      var d = distance(typed, knownName);
+      if (d === 0) return true;
+      if (d > 1) return false;
+      if (knownName.length > 4) return true;
+      return typed.length === knownName.length && typed.split('').sort().join('') === knownName.split('').sort().join('');
+    }
     var best = null, bestDistance = 99, dist, limit;
     for (i = 0; i < known.length; i++) {
+      if (!nameClose(name, namePart(known[i]))) continue;
       limit = known[i].length <= 7 ? 1 : 2;
       dist = distance(domain, known[i]);
       if (dist <= limit && dist < bestDistance) { best = known[i]; bestDistance = dist; }
@@ -2110,6 +2124,17 @@
             }
             if (result.body.code === 'VERIFICATION_ALREADY_SENT' || result.status === 429) {
               status.textContent = bookRefusalText(result.status, result.body, t);
+              return;
+            }
+            /* The first link was pressed meanwhile: the table is booked. */
+            if (result.status === 409 && result.body.code === 'DUPLICATE_BOOKING') {
+              status.textContent = t.verifyAlreadyBooked;
+              return;
+            }
+            /* Our fault, or an answer that was not ours: the link already in
+               the inbox still works, so the guest stays on this screen. */
+            if (result.ok || result.status >= 500 || !result.status) {
+              status.textContent = t.generic + callUs();
               return;
             }
             /* The slot went, the address is refused, the venue closed: the
