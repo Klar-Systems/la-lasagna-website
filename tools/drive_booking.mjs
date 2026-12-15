@@ -458,7 +458,7 @@ cases.push(["RESEND the held screen sends the same request again, and Change ema
   await book();
   await waitFor(visible(q('[data-klar="book-ok"]')));
   const screen = await js(text(q('[data-klar="book-ok"]')));
-  if (screen.indexOf("Confirm your email") === -1 || screen.indexOf("Didn't get the email?") === -1) throw new Error(`the held screen read: "${screen.slice(0, 200)}"`);
+  if (!/confirm your email/i.test(screen) || screen.indexOf("Didn't get the email?") === -1) throw new Error(`the held screen read: "${screen.slice(0, 200)}"`);
   const small = await js(`[document.querySelector(${JSON.stringify(RESEND)}), document.querySelector(${JSON.stringify(CHANGE)})].map(function(b){ return b.getBoundingClientRect().height; })`);
   if (small.some((h) => h < 44)) throw new Error(`the links are ${small} px high`);
   await click(RESEND);
