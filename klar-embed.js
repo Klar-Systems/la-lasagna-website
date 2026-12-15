@@ -395,8 +395,9 @@
          "Pöytä varattu" — a guest who reads that closes the page and never
          verifies, and the table they believe they hold does not exist. */
       verifyTitle: 'Vahvista sähköpostisi',
-      verifyBody:
-        'Tarkista sähköpostisi: lähetimme vahvistuslinkin osoitteeseen {email}. Varausta ei ole vielä tehty — pöytäsi on varattu vasta, kun painat linkkiä. Jos viestiä ei näy, tarkista roskapostikansio.',
+      verifyBody: 'Avaa linkki, jonka lähetimme osoitteeseen {email}, niin varauksesi vahvistuu.',
+      verifyNote:
+        'Varausta ei ole vielä tehty: pöytäsi on varattu vasta, kun painat linkkiä. Eikö viestiä näy? Tarkista roskapostikansio.',
       verifyClose: 'Selvä',
       /* "Didn't get the email?" under the held message (15 Dec 2026): send the
          same request again, or go back and fix the address. */
@@ -539,9 +540,10 @@
       bookOk: 'Table booked',
       bookConfirm: 'A confirmation was sent to {email}. If it does not arrive, check your spam folder.',
       bookAgain: 'Make another booking',
-      verifyTitle: 'Confirm your email',
-      verifyBody:
-        'Check your email: we sent a confirmation link to {email}. There is no booking yet — your table is booked only once you press the link. If it does not arrive, check your spam folder.',
+      verifyTitle: 'Please confirm your email',
+      verifyBody: 'Open the link we sent to {email} to confirm your booking.',
+      verifyNote:
+        'There is no booking yet: your table is booked only once you press the link. Nothing there? Check your spam folder.',
       verifyClose: 'OK',
       verifyMissing: "Didn't get the email?",
       verifyResend: 'Send the link again',
@@ -613,7 +615,7 @@
 
   var CSS = [
     '.klar-embed{--klar-accent:#111;--klar-on-accent:#fff;--klar-line:#e4e0d8;',
-    '--klar-muted:#6b6357;--klar-radius:12px;color:inherit;font:inherit;text-align:left}',
+    '--klar-muted:#6b6357;--klar-alert:#a3341f;--klar-radius:12px;color:inherit;font:inherit;text-align:left}',
     '.klar-embed *{box-sizing:border-box}',
     '.klar-tabs{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap}',
     '.klar-tabs button{flex:1 1 160px;padding:12px 16px;border:1px solid var(--klar-line);',
@@ -798,6 +800,16 @@
     '.klar-resend-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:0 20px}',
     '.klar-resend-actions button{min-height:44px}',
     '.klar-check{font-size:2rem;line-height:1}',
+    /* The 202 panel: one job left for the guest, said big and in the alert
+       colour so it cannot be read as "done". !important on the title because
+       the site's own sheet forces every embed heading to inherit. */
+    '.klar-verify{text-align:center;padding:30px 0 22px}',
+    '.klar-verify-icon{display:block;width:72px;height:72px;margin:0 auto 18px;color:var(--klar-alert)}',
+    '.klar-embed .klar-verify-title{margin:0 0 14px;color:var(--klar-alert)!important;',
+    'font-size:clamp(2.6rem,11vw,3.75rem);line-height:1;font-weight:700}',
+    '.klar-verify-body{margin:0 auto 12px;max-width:28em;font-size:1.1rem;line-height:1.5}',
+    '.klar-verify-body b{overflow-wrap:anywhere}',
+    '.klar-verify .klar-muted{margin:0 auto;max-width:30em}',
     '.klar-big{font-size:1.5rem;font-weight:700;margin:10px 0}',
     '.klar-unavailable{padding:22px;border:1px solid var(--klar-line);',
     'border-radius:var(--klar-radius);text-align:center}'
@@ -2060,11 +2072,16 @@
       el('book-live').hidden = true;
       var ok = el('book-ok');
       ok.hidden = false;
+      var body = esc(t.verifyBody).split('{email}');
       ok.innerHTML =
-        '<div class="klar-check">✉</div><h3>' + esc(t.verifyTitle) + '</h3>' +
-        '<p class="klar-muted">' +
-        esc(t.verifyBody.replace('{email}', email)) + '</p>' +
-        resendBlock();
+        '<div class="klar-verify">' +
+        '<svg class="klar-verify-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+        'stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M3 6.5l9 6.5 9-6.5"/></svg>' +
+        '<h3 class="klar-verify-title">' + esc(t.verifyTitle) + '</h3>' +
+        '<p class="klar-verify-body">' + body.join('<b>' + esc(email) + '</b>') + '</p>' +
+        '<p class="klar-muted">' + esc(t.verifyNote) + '</p>' +
+        resendBlock() + '</div>';
       wireResend(ok, email);
       /* Same reason as showBookOk: the form just collapsed above the guest, so
          on a phone this panel can render off-screen entirely. */
