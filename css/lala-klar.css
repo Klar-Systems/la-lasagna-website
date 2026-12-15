@@ -184,6 +184,12 @@
   color: var(--lala-green);
 }
 
+/* The confirm-your-email panel is not a success: only its title is coloured
+   (red, via --klar-alert); the instructions stay in the page's cream. */
+.klar-embed .klar-ok .klar-verify {
+  color: var(--lala-cream);
+}
+
 .klar-embed .klar-err {
   color: var(--lala-red);
 }

@@ -781,7 +781,7 @@
     '.klar-verify{text-align:center;padding:30px 0 22px}',
     '.klar-verify-icon{display:block;width:72px;height:72px;margin:0 auto 18px;color:var(--klar-alert)}',
     '.klar-embed .klar-verify-title{margin:0 0 14px;color:var(--klar-alert)!important;',
-    'font-size:clamp(2rem,7vw,3rem);line-height:1.05;font-weight:700}',
+    'font-size:clamp(2.6rem,11vw,3.75rem);line-height:1;font-weight:700}',
     '.klar-verify-body{margin:0 auto 12px;max-width:28em;font-size:1.1rem;line-height:1.5}',
     '.klar-verify-body b{overflow-wrap:anywhere}',
     '.klar-verify .klar-muted{margin:0 auto;max-width:30em}',
