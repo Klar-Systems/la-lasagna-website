@@ -395,9 +395,19 @@
          "Pöytä varattu" — a guest who reads that closes the page and never
          verifies, and the table they believe they hold does not exist. */
       verifyTitle: 'Vahvista sähköpostisi',
-      verifyBody:
-        'Tarkista sähköpostisi: lähetimme vahvistuslinkin osoitteeseen {email}. Varausta ei ole vielä tehty — pöytäsi on varattu vasta, kun painat linkkiä. Jos viestiä ei näy, tarkista roskapostikansio.',
+      verifyBody: 'Avaa linkki, jonka lähetimme osoitteeseen {email}, niin varauksesi vahvistuu.',
+      verifyNote:
+        'Varausta ei ole vielä tehty: pöytäsi on varattu vasta, kun painat linkkiä. Eikö viestiä näy? Tarkista roskapostikansio.',
       verifyClose: 'Selvä',
+      /* "Didn't get the email?" under the held message (15 Dec 2026): send the
+         same request again, or go back and fix the address. */
+      verifyMissing: 'Etkö saanut viestiä?',
+      verifyResend: 'Lähetä linkki uudelleen',
+      verifyChange: 'Vaihda sähköpostiosoite',
+      verifySending: 'Lähetetään…',
+      verifyResent: 'Uusi linkki lähetettiin osoitteeseen {email}.',
+      emailSuggest: 'Tarkoititko {email}?',
+      verifyAlreadyBooked: 'Sinulla on jo varaus tälle päivälle. Katso vahvistus sähköpostistasi.',
       /* `{fields}` is the list of the ones actually left empty, built at the
          click. The old copy named all five every time. */
       bookFields: 'Täytä vielä {fields}.',
@@ -530,10 +540,18 @@
       bookOk: 'Table booked',
       bookConfirm: 'A confirmation was sent to {email}. If it does not arrive, check your spam folder.',
       bookAgain: 'Make another booking',
-      verifyTitle: 'Confirm your email',
-      verifyBody:
-        'Check your email: we sent a confirmation link to {email}. There is no booking yet — your table is booked only once you press the link. If it does not arrive, check your spam folder.',
+      verifyTitle: 'Please confirm your email',
+      verifyBody: 'Open the link we sent to {email} to confirm your booking.',
+      verifyNote:
+        'There is no booking yet: your table is booked only once you press the link. Nothing there? Check your spam folder.',
       verifyClose: 'OK',
+      verifyMissing: "Didn't get the email?",
+      verifyResend: 'Send the link again',
+      verifyChange: 'Change email address',
+      verifySending: 'Sending…',
+      verifyResent: 'We sent a new link to {email}.',
+      emailSuggest: 'Did you mean {email}?',
+      verifyAlreadyBooked: 'You already have a booking for this day. Look for the confirmation in your email.',
       bookFields: 'Still needed: {fields}.',
       fieldDate: 'the date',
       fieldTime: 'a time',
@@ -597,7 +615,7 @@
 
   var CSS = [
     '.klar-embed{--klar-accent:#111;--klar-on-accent:#fff;--klar-line:#e4e0d8;',
-    '--klar-muted:#6b6357;--klar-radius:12px;color:inherit;font:inherit;text-align:left}',
+    '--klar-muted:#6b6357;--klar-alert:#a3341f;--klar-radius:12px;color:inherit;font:inherit;text-align:left}',
     '.klar-embed *{box-sizing:border-box}',
     '.klar-tabs{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap}',
     '.klar-tabs button{flex:1 1 160px;padding:12px 16px;border:1px solid var(--klar-line);',
@@ -772,7 +790,26 @@
     '.klar-field-err:empty{display:none}',
     '.klar-note{margin:10px 0 0;font-size:.78rem;color:var(--klar-muted)}',
     '.klar-ok{text-align:center;padding:26px 0}',
+    /* The typo hint is a question, not an error: the field's own colour, not
+       the red of .klar-field-err. Empty, it takes no room. */
+    '.klar-hint{margin:6px 0 0;font-size:.88rem;line-height:1.4}',
+    '.klar-hint:empty{display:none}',
+    '.klar-hint button,.klar-resend-actions button{font:inherit;color:inherit;background:none;border:0;' +
+      'padding:0;text-decoration:underline;cursor:pointer;font-weight:600}',
+    '.klar-resend{margin:20px 0 0}',
+    '.klar-resend-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:0 20px}',
+    '.klar-resend-actions button{min-height:44px}',
     '.klar-check{font-size:2rem;line-height:1}',
+    /* The 202 panel: one job left for the guest, said big and in the alert
+       colour so it cannot be read as "done". !important on the title because
+       the site's own sheet forces every embed heading to inherit. */
+    '.klar-verify{text-align:center;padding:30px 0 22px}',
+    '.klar-verify-icon{display:block;width:72px;height:72px;margin:0 auto 18px;color:var(--klar-alert)}',
+    '.klar-embed .klar-verify-title{margin:0 0 14px;color:var(--klar-alert)!important;',
+    'font-size:clamp(2.6rem,11vw,3.75rem);line-height:1;font-weight:700}',
+    '.klar-verify-body{margin:0 auto 12px;max-width:28em;font-size:1.1rem;line-height:1.5}',
+    '.klar-verify-body b{overflow-wrap:anywhere}',
+    '.klar-verify .klar-muted{margin:0 auto;max-width:30em}',
     '.klar-big{font-size:1.5rem;font-weight:700;margin:10px 0}',
     '.klar-unavailable{padding:22px;border:1px solid var(--klar-line);',
     'border-radius:var(--klar-radius);text-align:center}'
@@ -832,6 +869,121 @@
     if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
     return 'klar-' + Date.now() + '-' + Math.random().toString(16).slice(2);
   }
+
+  // klar:suggest-email:start
+  function klarSuggestEmail(raw) {
+    // Ordered by how often guests use them: on a tie the first one wins.
+    var known = [
+      'gmail.com', 'hotmail.com', 'outlook.com', 'icloud.com', 'yahoo.com',
+      'hotmail.fi', 'live.com', 'live.fi', 'outlook.fi', 'luukku.com',
+      'kolumbus.fi', 'elisanet.fi', 'saunalahti.fi', 'welho.com', 'suomi24.fi',
+      'netti.fi', 'me.com', 'mac.com', 'msn.com', 'aol.com', 'googlemail.com',
+      'hotmail.se', 'hotmail.co.uk', 'hotmail.fr', 'hotmail.de', 'live.se',
+      'yahoo.co.uk', 'yahoo.fr', 'ymail.com', 'gmx.com', 'gmx.de', 'gmx.net',
+      'protonmail.com', 'proton.me', 'pm.me', 'mail.com', 'email.com', 'web.de',
+      'telia.com', 'live.co.uk', 'outlook.de', 'outlook.se'
+    ];
+    // Providers that exist under one ending only: "gmail.fi" is still a typo.
+    var single = { gmail: 'gmail.com', googlemail: 'googlemail.com', icloud: 'icloud.com',
+      ymail: 'ymail.com', protonmail: 'protonmail.com', luukku: 'luukku.com', welho: 'welho.com' };
+    // Real endings one letter away from com/net/org/info: never "corrected".
+    var realTld = ['cam', 'mom', 'new', 'nec', 'bet', 'pet', 'one', 'ong', 'ngo', 'jet', 'ink', 'inc', 'int', 'nrw',
+      'vet', 'get', 'men', 'fit', 'fin', 'ooo', 'cfd'];
+    var commonTld = ['com', 'net', 'org', 'info'];
+
+    function distance(a, b) {
+      var d = [], i, j, cost;
+      for (i = 0; i <= a.length; i++) { d[i] = [i]; }
+      for (j = 0; j <= b.length; j++) { d[0][j] = j; }
+      for (i = 1; i <= a.length; i++) {
+        for (j = 1; j <= b.length; j++) {
+          cost = a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1;
+          d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+          if (i > 1 && j > 1 && a.charAt(i - 1) === b.charAt(j - 2) && a.charAt(i - 2) === b.charAt(j - 1)) {
+            d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+          }
+        }
+      }
+      return d[a.length][b.length];
+    }
+    function namePart(domain) {
+      var dot = domain.indexOf('.');
+      return dot < 0 ? domain : domain.slice(0, dot);
+    }
+    function ending(domain) {
+      return domain.slice(domain.lastIndexOf('.') + 1);
+    }
+
+    if (typeof raw !== 'string') return null;
+    var value = raw.replace(/^\s+|\s+$/g, '');
+    var at = value.lastIndexOf('@');
+    if (at < 1 || at === value.length - 1) return null;
+    var local = value.slice(0, at);
+    var domain = value.slice(at + 1).toLowerCase();
+    if (/[^a-z0-9.\-]/.test(domain)) return null;
+    var i, k;
+    for (i = 0; i < known.length; i++) { if (known[i] === domain) return null; }
+
+    // "x@gmail" with no ending at all.
+    if (domain.indexOf('.') < 0) {
+      for (i = 0; i < known.length; i++) {
+        if (namePart(known[i]) === domain) return local + '@' + known[i];
+      }
+    }
+
+    var name = namePart(domain);
+    if (Object.prototype.hasOwnProperty.call(single, name)) return local + '@' + single[name];
+
+    // The provider's name may be one slip away (gmial, hotnail, outlok), never
+    // two: "gmailer.com" is somebody's real domain. A short name (me, mac, aol,
+    // live) is only a swap of two letters: "ge.com" and "max.com" are real.
+    function nameClose(typed, knownName) {
+      var d = distance(typed, knownName);
+      if (d === 0) return true;
+      if (d > 1) return false;
+      if (knownName.length > 4) return true;
+      return typed.length === knownName.length && typed.split('').sort().join('') === knownName.split('').sort().join('');
+    }
+    var best = null, bestDistance = 99, dist, limit;
+    for (i = 0; i < known.length; i++) {
+      if (!nameClose(name, namePart(known[i]))) continue;
+      limit = known[i].length <= 7 ? 1 : 2;
+      dist = distance(domain, known[i]);
+      if (dist <= limit && dist < bestDistance) { best = known[i]; bestDistance = dist; }
+    }
+    // "outlook.dk" is a real address, not a typo of outlook.de: a provider that
+    // runs a domain in many countries is left alone under another two-letter
+    // country ending. "hotmail.co" is still a cut-off "hotmail.com", and
+    // "kolumbus.fl" is still a typo: Kolumbus lives under .fi only.
+    var global = ['hotmail', 'outlook', 'live', 'yahoo', 'gmx', 'aol', 'msn'];
+    if (best && namePart(best) === name && global.indexOf(name) >= 0) {
+      var typedEnding = ending(domain);
+      var bestEnding = ending(best);
+      if (typedEnding !== bestEnding && /^[a-z]{2}$/.test(typedEnding) &&
+          bestEnding.indexOf(typedEnding) !== 0 &&
+          domain.split('.').length === best.split('.').length) {
+        best = null;
+      }
+    }
+    if (best) return local + '@' + best;
+
+    // An unknown company domain with a mistyped ending: "firma.con".
+    var lastDot = domain.lastIndexOf('.');
+    if (lastDot > 0) {
+      var tld = domain.slice(lastDot + 1);
+      if (tld.length > 2 && realTld.indexOf(tld) < 0 && commonTld.indexOf(tld) < 0) {
+        for (k = 0; k < commonTld.length; k++) {
+          if (distance(tld, commonTld[k]) <= 1) return local + '@' + domain.slice(0, lastDot + 1) + commonTld[k];
+        }
+      }
+    }
+    return null;
+  }
+  // klar:suggest-email:end
+
+  /* Numbers the typo hint's element id, so two booking forms on one page
+     never share an aria-describedby target. */
+  var hintSeq = 0;
 
   function readJson(response) {
     return response
@@ -1061,7 +1213,8 @@
           '<input type="tel" autocomplete="tel" data-klar="bphone" ' +
           'placeholder="+358 40 123 4567"></div></div>' +
           '<div class="klar-field"><label>' + esc(t.email) + '</label>' +
-          '<input type="email" autocomplete="email" data-klar="bemail"></div></div>' +
+          '<input type="email" inputmode="email" autocomplete="email" data-klar="bemail">' +
+          '<p class="klar-hint" data-klar="bemail-hint" role="status" aria-live="polite"></p></div></div>' +
           /* Both optional boxes live behind one closed <details>. Native, so it
              works with no JS and keeps keyboard and screen-reader behaviour for
              free; the fields stay in the DOM, so every reader below is
@@ -1919,10 +2072,17 @@
       el('book-live').hidden = true;
       var ok = el('book-ok');
       ok.hidden = false;
+      var body = esc(t.verifyBody).split('{email}');
       ok.innerHTML =
-        '<div class="klar-check">✉</div><h3>' + esc(t.verifyTitle) + '</h3>' +
-        '<p class="klar-muted">' +
-        esc(t.verifyBody.replace('{email}', email)) + '</p>';
+        '<div class="klar-verify">' +
+        '<svg class="klar-verify-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+        'stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M3 6.5l9 6.5 9-6.5"/></svg>' +
+        '<h3 class="klar-verify-title">' + esc(t.verifyTitle) + '</h3>' +
+        '<p class="klar-verify-body">' + body.join('<b>' + esc(email) + '</b>') + '</p>' +
+        '<p class="klar-muted">' + esc(t.verifyNote) + '</p>' +
+        resendBlock() + '</div>';
+      wireResend(ok, email);
       /* Same reason as showBookOk: the form just collapsed above the guest, so
          on a phone this panel can render off-screen entirely. */
       try {
@@ -1930,6 +2090,95 @@
       } catch (error) {
         ok.scrollIntoView();
       }
+    }
+
+    /* "Didn't get the email?" (15 Dec 2026). Sending again is the same
+       request pressed again: a new held request and a new link, the server's
+       own limit of three per address an hour still standing, and the first
+       link still working; a guest who presses both links gets one table, the
+       second is refused as a duplicate. Changing the address brings the form
+       back exactly as it was. Added below the held message: the message
+       itself is not touched here. The two hooks are filled in where the form
+       is wired (inside `if (cfg.book)`), which this code sits outside. */
+    var heldBody = null;
+    var refreshEmailHint = function () {};
+    var handleBookRefusal = function () {};
+    function resendBlock() {
+      return '<div class="klar-resend"><p class="klar-muted">' + esc(t.verifyMissing) + '</p>' +
+        '<div class="klar-resend-actions">' +
+        '<button type="button" data-klar-resend>' + esc(t.verifyResend) + '</button>' +
+        '<button type="button" data-klar-change-email>' + esc(t.verifyChange) + '</button></div>' +
+        '<p class="klar-muted" data-klar-resend-status role="status" aria-live="polite"></p></div>';
+    }
+    function wireResend(ok, email) {
+      var again = ok.querySelector('[data-klar-resend]');
+      var status = ok.querySelector('[data-klar-resend-status]');
+      again.addEventListener('click', function () {
+        if (!heldBody || again.disabled) return;
+        again.disabled = true;
+        status.textContent = t.verifySending;
+        fetchWithTimeout(
+          win,
+          cfg.api + '/api/' + encodeURIComponent(cfg.bookSlug) + '/book',
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(heldBody)
+          },
+          BOOK_TIMEOUT_MS
+        )
+          .then(readJson)
+          .then(function (result) {
+            again.disabled = false;
+            if (result.status === 202) {
+              status.textContent = t.verifyResent.replace('{email}', result.body.email || email);
+              return;
+            }
+            if (result.ok && result.body.booking && typeof result.body.booking === 'object') {
+              showBookOk(heldBody.guest_name, result.body.booking);
+              emit('klar:settled', {});
+              return;
+            }
+            if (result.body.code === 'VERIFICATION_ALREADY_SENT' || result.status === 429) {
+              status.textContent = bookRefusalText(result.status, result.body, t);
+              return;
+            }
+            /* The first link was pressed meanwhile: the table is booked. */
+            if (result.status === 409 && result.body.code === 'DUPLICATE_BOOKING') {
+              status.textContent = t.verifyAlreadyBooked;
+              return;
+            }
+            /* Our fault, or an answer that was not ours: the link already in
+               the inbox still works, so the guest stays on this screen. */
+            if (result.ok || result.status >= 500 || !result.status) {
+              status.textContent = t.generic + callUs();
+              return;
+            }
+            /* The slot went, the address is refused, the venue closed: the
+               form says what is wrong and how to fix it. */
+            backToForm();
+            handleBookRefusal(result);
+          })
+          .catch(function () {
+            again.disabled = false;
+            status.textContent = t.generic + callUs();
+          });
+      });
+      ok.querySelector('[data-klar-change-email]').addEventListener('click', function () {
+        backToForm();
+        var input = el('bemail');
+        try {
+          input.focus();
+          input.select();
+        } catch (error) { /* focus is a courtesy */ }
+        refreshEmailHint();
+      });
+    }
+    function backToForm() {
+      var ok = el('book-ok');
+      ok.hidden = true;
+      ok.innerHTML = '';
+      el('book-live').hidden = false;
     }
 
     function showBookOk(name, confirmed) {
@@ -2025,6 +2274,62 @@
       dateEl.addEventListener('change', function () {
         showBookErr('');
         markField(dateEl, '');
+      });
+
+      /* "Did you mean x@gmail.com?" (15 Dec 2026): a mistyped domain means the
+         confirmation link never arrives. A suggestion only: the guest may keep
+         what they typed, and Book never waits for it. Shown when the guest
+         leaves the field, gone the moment they type again. */
+      var emailInput = el('bemail');
+      var emailHint = el('bemail-hint');
+      var shownSuggestion = null;
+      emailHint.id = 'klar-bemail-hint-' + (++hintSeq);
+      emailInput.setAttribute('aria-describedby', emailHint.id);
+      refreshEmailHint = function () {
+        var suggestion = klarSuggestEmail(emailInput.value);
+        /* The same suggestion is left in place: re-drawing it on the blur that
+           a press on it causes would remove the button under the finger. */
+        if (suggestion === shownSuggestion) return;
+        shownSuggestion = suggestion;
+        if (!suggestion) {
+          emailHint.innerHTML = '';
+          return;
+        }
+        var parts = t.emailSuggest.split('{email}');
+        emailHint.innerHTML =
+          esc(parts[0]) + '<button type="button" data-klar-email-fix>' + esc(suggestion) + '</button>' + esc(parts[1] || '');
+        emailHint.querySelector('[data-klar-email-fix]').addEventListener('click', function () {
+          emailInput.value = suggestion;
+          shownSuggestion = null;
+          emailHint.innerHTML = '';
+          markField(emailInput, '');
+          try {
+            emailInput.focus();
+          } catch (error) { /* focus is a courtesy */ }
+        });
+      };
+      /* A press on Book that starts in the email field must not move Book
+         from under the finger (review, 16 Dec 2026): the hint would appear
+         on the blur that the press itself causes, push the form down, and the
+         release would land off the button, so the press was lost. While Book
+         is being pressed the hint waits; Book itself is never held. */
+      var bookPress = false;
+      var bookBtn = el('book-submit');
+      var bookDown = function () { bookPress = true; };
+      var bookUp = function () { setTimeout(function () { bookPress = false; }, 300); };
+      ['pointerdown', 'mousedown', 'touchstart'].forEach(function (type) {
+        bookBtn.addEventListener(type, bookDown, { passive: true });
+      });
+      ['pointerup', 'pointercancel', 'mouseup', 'touchend', 'touchcancel'].forEach(function (type) {
+        bookBtn.addEventListener(type, bookUp, { passive: true });
+      });
+      emailInput.addEventListener('blur', function () {
+        if (bookPress) return;
+        refreshEmailHint();
+      });
+      emailInput.addEventListener('input', function () {
+        shownSuggestion = null;
+        emailHint.innerHTML = '';
       });
 
       /* The tick appears only once there is an allergy to consent to, and an
@@ -2188,27 +2493,42 @@
         emit('klar:settled', {});
       }
 
+      /* A refused booking: the line above the button says what is wrong. Shared
+         by the Book button and by "send the link again". */
+      handleBookRefusal = function (result) {
+        warn('booking rejected for "' + cfg.bookSlug + '" (' + result.status + ').', result.body);
+        track('booking_failed', { status: result.status, error_code: result.body.code || null });
+        var message = bookRefusalText(result.status, result.body, t);
+        /* A 5xx can land either side of the write, so it is a lost
+           answer, not a refusal to correct. */
+        if (result.status >= 500 && result.body.code !== 'VERIFICATION_EMAIL_FAILED') {
+          message = t.bookUnreadable + ' ' + t.bookCheckEmail;
+        }
+        showBookErr(message + (result.body.fields ? '' : callUs()));
+        if (refusalStalesGrid(result.status, result.body)) loadSlots();
+        settled();
+      };
+
       function submitBooking(payload, depositSession) {
         booking = true;
         bookBtn.disabled = true;
         bookBtn.textContent = depositSession ? t.depositFinishing : t.booking;
+        var sentBody = depositSession
+          ? Object.keys(payload).reduce(
+              function (out, key) {
+                out[key] = payload[key];
+                return out;
+              },
+              { deposit_session: depositSession }
+            )
+          : payload;
         fetchWithTimeout(
           win,
           cfg.api + '/api/' + encodeURIComponent(cfg.bookSlug) + '/book',
           {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(
-              depositSession
-                ? Object.keys(payload).reduce(
-                    function (out, key) {
-                      out[key] = payload[key];
-                      return out;
-                    },
-                    { deposit_session: depositSession }
-                  )
-                : payload
-            )
+            body: JSON.stringify(sentBody)
           },
           BOOK_TIMEOUT_MS
         )
@@ -2218,17 +2538,7 @@
             bookBtn.disabled = false;
             renderDeposit();
             if (!result.ok) {
-              warn('booking rejected for "' + cfg.bookSlug + '" (' + result.status + ').', result.body);
-              track('booking_failed', { status: result.status, error_code: result.body.code || null });
-              var message = bookRefusalText(result.status, result.body, t);
-              /* A 5xx can land either side of the write, so it is a lost
-                 answer, not a refusal to correct. */
-              if (result.status >= 500 && result.body.code !== 'VERIFICATION_EMAIL_FAILED') {
-                message = t.bookUnreadable + ' ' + t.bookCheckEmail;
-              }
-              showBookErr(message + (result.body.fields ? '' : callUs()));
-              if (refusalStalesGrid(result.status, result.body)) loadSlots();
-              settled();
+              handleBookRefusal(result);
               return;
             }
             /* 202: the venue asks the guest to prove the address first, and
@@ -2238,6 +2548,8 @@
                and the guest was told "Pöytä varattu" for a table that did not
                exist. */
             if (result.status === 202) {
+              /* Kept exactly as sent: "send the link again" posts it again. */
+              heldBody = sentBody;
               showVerifyEmail(result.body.email || el('bemail').value.trim());
               settled();
               return;

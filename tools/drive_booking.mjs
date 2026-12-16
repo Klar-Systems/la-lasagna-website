@@ -403,6 +403,139 @@ cases.push(["WIDGET-17 a switch while the booking is in flight waits, and the an
   }
 }]);
 
+/* ---- email typo hint, and "Didn't get the email?" on the held screen ---- */
+const EMAIL = q('[data-klar="bemail"]');
+const HINT = q('[data-klar="bemail-hint"]');
+const FIX = q("[data-klar-email-fix]");
+const blurEmail = () => js(`document.querySelector(${JSON.stringify(EMAIL)}).dispatchEvent(new Event('blur'))`);
+const held = (extra = {}) => ({ status: 202, once: true, body: { status: "verification_required", email: "guest@example.invalid", ...extra } });
+const RESEND = q("[data-klar-resend]");
+const CHANGE = q("[data-klar-change-email]");
+const RSTATUS = q("[data-klar-resend-status]");
+cases.push(["EMAIL-HINT a mistyped domain is offered once, applied by a press, and never blocks Book", async () => {
+  await openForm({ api: { availability: [avail()], book: [booked] } });
+  await fill();
+  await setValue(EMAIL, "guest@gmail.con");
+  await blurEmail();
+  const hint = await js(text(HINT));
+  if (hint !== "Did you mean guest@gmail.com?") throw new Error(`the hint read: "${hint}"`);
+  const wired = await js(`(function(){ var i = document.querySelector(${JSON.stringify(EMAIL)}), h = document.querySelector(${JSON.stringify(HINT)});
+    return i.getAttribute('aria-describedby') === h.id && !!h.id && h.getAttribute('role') === 'status' && h.getAttribute('aria-live') === 'polite' && i.getAttribute('inputmode') === 'email' && i.type === 'email'; })()`);
+  if (!wired) throw new Error("the hint is not tied to the field (aria-describedby / role / inputmode)");
+  // A second blur with the same suggestion must keep the very same button.
+  await js(`window.__fixBtn = document.querySelector(${JSON.stringify(FIX)})`);
+  await blurEmail();
+  if (!(await js(`window.__fixBtn === document.querySelector(${JSON.stringify(FIX)}) && document.body.contains(window.__fixBtn)`))) throw new Error("a second blur redrew the button");
+  await click(FIX);
+  if ((await js(value(EMAIL))) !== "guest@gmail.com") throw new Error(`the field holds "${await js(value(EMAIL))}"`);
+  if ((await js(text(HINT))) !== "") throw new Error("the hint stayed after it was applied");
+  // Typing again clears a shown hint, and Book goes through with the typo kept.
+  await setValue(EMAIL, "guest@gmail.con");
+  await blurEmail();
+  await setValue(EMAIL, "guest@gmail.con");
+  if ((await js(text(HINT))) !== "") throw new Error("typing did not clear the hint");
+  await book();
+  await waitFor(`window.__calls.some(function(c){ return c.route === 'book'; })`);
+  const [b] = await calls("book");
+  if (b.body.guest_email !== "guest@gmail.con") throw new Error(`Book sent ${JSON.stringify(b.body.guest_email)}`);
+}]);
+// Review, 16 Dec 2026: a guest with a typo who presses Book straight from the
+// email field must not lose that press. The hint appears on blur, which a
+// mouse press causes between press and release; if it pushed Book down, the
+// release lands off the button and no booking is sent.
+cases.push(["EMAIL-HINT a press on Book straight from a mistyped email books on the first press", async () => {
+  await openForm({ api: { availability: [avail()], book: [booked] } });
+  await fill();
+  await setValue(EMAIL, "guest@gmail.con");
+  const r = await js(`(function(){ var b = document.querySelector(${JSON.stringify(q('[data-klar="book-submit"]'))}); b.scrollIntoView({ block: 'center' });
+    document.querySelector(${JSON.stringify(EMAIL)}).focus({ preventScroll: true });
+    var r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + 3 }; })()`);
+  await cdp("Input.dispatchMouseEvent", { type: "mousePressed", x: r.x, y: r.y, button: "left", clickCount: 1 });
+  await new Promise((res) => setTimeout(res, 80));
+  await cdp("Input.dispatchMouseEvent", { type: "mouseReleased", x: r.x, y: r.y, button: "left", clickCount: 1 });
+  await waitFor(`window.__calls.some(function(c){ return c.route === 'book'; })`, 3000).catch(() => {
+    throw new Error("the first press on Book sent no booking");
+  });
+}]);
+cases.push(["EMAIL-HINT a valid address gets no hint, and the Finnish form asks in Finnish", async () => {
+  await openForm({ api: { availability: [avail()] } });
+  await setValue(EMAIL, "guest@example.com");
+  await blurEmail();
+  if ((await js(text(HINT))) !== "") throw new Error("a valid address got a hint");
+  await click('.lala-lang-opt[data-lang="fi"]');
+  await waitFor(`document.querySelector('${M}') && document.querySelector('${M}').getAttribute('data-klar-locale') === 'fi' && document.querySelector('${M}').dataset.klarMounted === '1'`);
+  await start();
+  await setValue(EMAIL, "anna@hotmail.con");
+  await blurEmail();
+  const hint = await js(text(HINT));
+  if (hint !== "Tarkoititko anna@hotmail.com?") throw new Error(`the Finnish hint read: "${hint}"`);
+}]);
+cases.push(["RESEND the held screen sends the same request again, and Change email brings the form back as it was", async () => {
+  await openForm({ api: { availability: [avail()], book: [held(), held({ email: "guest@example.invalid" })] } });
+  await fill();
+  await book();
+  await waitFor(visible(q('[data-klar="book-ok"]')));
+  const screen = await js(text(q('[data-klar="book-ok"]')));
+  if (!/confirm your email/i.test(screen) || screen.indexOf("Didn't get the email?") === -1) throw new Error(`the held screen read: "${screen.slice(0, 200)}"`);
+  const small = await js(`[document.querySelector(${JSON.stringify(RESEND)}), document.querySelector(${JSON.stringify(CHANGE)})].map(function(b){ return b.getBoundingClientRect().height; })`);
+  if (small.some((h) => h < 44)) throw new Error(`the links are ${small} px high`);
+  await click(RESEND);
+  await waitFor(`${text(RSTATUS)}.indexOf('We sent a new link to guest@example.invalid.') !== -1`);
+  const posts = await calls("book");
+  if (posts.length !== 2 || JSON.stringify(posts[0].body) !== JSON.stringify(posts[1].body)) throw new Error("the second request was not the first one again");
+  await click(CHANGE);
+  if (!(await js(visible(q('[data-klar="book-live"]')))) || (await js(visible(q('[data-klar="book-ok"]'))))) throw new Error("the form did not come back");
+  if ((await js(value(q('[data-klar="bname"]')))) !== "Test Guest" || (await js(value(EMAIL))) !== "guest@example.invalid") throw new Error("a field changed on the way back");
+  const focused = await js(`(function(){ var e = document.querySelector(${JSON.stringify(EMAIL)}); return document.activeElement === e; })()`);
+  /* Selected too (input.select() is called), but an email input will not report its selection back. */
+  if (!focused) throw new Error("the email field is not focused");
+}]);
+cases.push(["RESEND every other answer to Send again says the right thing", async () => {
+  const sent = { status: 429, once: true, body: { code: "VERIFICATION_ALREADY_SENT", error: "x" } };
+  const many = { status: 429, once: true, body: { code: "RATE_LIMITED", error: "Too many" } };
+  const gone = { status: 409, once: true, body: { code: "SLOT_TAKEN", error: "full" } };
+  await openForm({ api: { availability: [avail(), avail(), avail()], book: [held(), sent, many, { network: true, once: true }, { ...booked, once: true }, held(), gone] } });
+  await fill();
+  await book();
+  await waitFor(visible(RESEND));
+  const status = () => js(text(RSTATUS));
+  await click(RESEND);
+  await waitFor(`${text(RSTATUS)}.indexOf('juuri') !== -1 || ${text(RSTATUS)}.indexOf('just sent') !== -1`);
+  await click(RESEND);
+  await waitFor(`${text(RSTATUS)}.indexOf('Too many') !== -1`);
+  await click(RESEND);
+  await waitFor(`${text(RSTATUS)}.indexOf('connection failed') !== -1`);
+  await click(RESEND);
+  await waitFor(`${text(q('[data-klar="book-ok"]'))}.indexOf('Table booked') !== -1`);
+  // A refusal that is not a limit goes back to the form with the usual error line.
+  await openForm({ api: { availability: [avail(), avail()], book: [held(), gone] } });
+  await fill();
+  await book();
+  await waitFor(visible(RESEND));
+  await click(RESEND);
+  await waitFor(visible(q('[data-klar="book-live"]')));
+  if (!(await errText())) throw new Error("the form came back with no error line");
+  if (await js(visible(q('[data-klar="book-ok"]')))) throw new Error("the held panel stayed");
+}]);
+
+cases.push(["RESEND already booked, a server error or a stray 2xx keep the guest on the held screen", async () => {
+  const dup = { status: 409, once: true, body: { code: "DUPLICATE_BOOKING", error: "dup" } };
+  const boom = { status: 500, once: true, body: { error: "boom" } };
+  const stray = { status: 200, once: true, body: {} };
+  await openForm({ api: { availability: [avail()], book: [held(), dup, boom, stray] } });
+  await fill();
+  await book();
+  await waitFor(visible(RESEND));
+  await click(RESEND);
+  await waitFor(`${text(RSTATUS)}.indexOf('You already have a booking for this day. Look for the confirmation in your email.') !== -1`);
+  await click(RESEND);
+  await waitFor(`${text(RSTATUS)}.indexOf('connection failed') !== -1`);
+  await js(`document.querySelector(${JSON.stringify(RSTATUS)}).textContent = ''`);
+  await click(RESEND);
+  await waitFor(`${text(RSTATUS)}.indexOf('connection failed') !== -1`);
+  if (!(await js(visible(q('[data-klar="book-ok"]')))) || (await js(visible(q('[data-klar="book-live"]'))))) throw new Error("the guest was thrown back to the form");
+}]);
+
 /* ---- run ---- */
 let failed = 0, ran = 0;
 console.log(`serving ${rev ? "commit " + rev : "the working tree"} from ${ORIGIN}`);

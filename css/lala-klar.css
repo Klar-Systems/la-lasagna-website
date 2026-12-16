@@ -87,6 +87,8 @@
   --klar-on-accent: var(--lala-dark);
   --klar-line: rgba(251, 249, 224, 0.3);
   --klar-muted: rgba(251, 249, 224, 0.66);
+  /* the "please confirm your email" screen speaks in the site's own red */
+  --klar-alert: var(--lala-red);
   --klar-radius: 2px;
   font-size: 1rem;
   /* the date picker and the party <select> draw native chrome — without this
@@ -180,6 +182,12 @@
 
 .klar-embed .klar-ok {
   color: var(--lala-green);
+}
+
+/* The confirm-your-email panel is not a success: only its title is coloured
+   (red, via --klar-alert); the instructions stay in the page's cream. */
+.klar-embed .klar-ok .klar-verify {
+  color: var(--lala-cream);
 }
 
 .klar-embed .klar-err {
