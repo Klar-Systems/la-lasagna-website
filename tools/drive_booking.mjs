@@ -439,6 +439,24 @@ cases.push(["EMAIL-HINT a mistyped domain is offered once, applied by a press, a
   const [b] = await calls("book");
   if (b.body.guest_email !== "guest@gmail.con") throw new Error(`Book sent ${JSON.stringify(b.body.guest_email)}`);
 }]);
+// Review, 16 Dec 2026: a guest with a typo who presses Book straight from the
+// email field must not lose that press. The hint appears on blur, which a
+// mouse press causes between press and release; if it pushed Book down, the
+// release lands off the button and no booking is sent.
+cases.push(["EMAIL-HINT a press on Book straight from a mistyped email books on the first press", async () => {
+  await openForm({ api: { availability: [avail()], book: [booked] } });
+  await fill();
+  await setValue(EMAIL, "guest@gmail.con");
+  const r = await js(`(function(){ var b = document.querySelector(${JSON.stringify(q('[data-klar="book-submit"]'))}); b.scrollIntoView({ block: 'center' });
+    document.querySelector(${JSON.stringify(EMAIL)}).focus({ preventScroll: true });
+    var r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + 3 }; })()`);
+  await cdp("Input.dispatchMouseEvent", { type: "mousePressed", x: r.x, y: r.y, button: "left", clickCount: 1 });
+  await new Promise((res) => setTimeout(res, 80));
+  await cdp("Input.dispatchMouseEvent", { type: "mouseReleased", x: r.x, y: r.y, button: "left", clickCount: 1 });
+  await waitFor(`window.__calls.some(function(c){ return c.route === 'book'; })`, 3000).catch(() => {
+    throw new Error("the first press on Book sent no booking");
+  });
+}]);
 cases.push(["EMAIL-HINT a valid address gets no hint, and the Finnish form asks in Finnish", async () => {
   await openForm({ api: { availability: [avail()] } });
   await setValue(EMAIL, "guest@example.com");

@@ -2308,7 +2308,23 @@
           } catch (error) { /* focus is a courtesy */ }
         });
       };
+      /* A press on Book that starts in the email field must not move Book
+         from under the finger (review, 16 Dec 2026): the hint would appear
+         on the blur that the press itself causes, push the form down, and the
+         release would land off the button, so the press was lost. While Book
+         is being pressed the hint waits; Book itself is never held. */
+      var bookPress = false;
+      var bookBtn = el('book-submit');
+      var bookDown = function () { bookPress = true; };
+      var bookUp = function () { setTimeout(function () { bookPress = false; }, 300); };
+      ['pointerdown', 'mousedown', 'touchstart'].forEach(function (type) {
+        bookBtn.addEventListener(type, bookDown, { passive: true });
+      });
+      ['pointerup', 'pointercancel', 'mouseup', 'touchend', 'touchcancel'].forEach(function (type) {
+        bookBtn.addEventListener(type, bookUp, { passive: true });
+      });
       emailInput.addEventListener('blur', function () {
+        if (bookPress) return;
         refreshEmailHint();
       });
       emailInput.addEventListener('input', function () {
