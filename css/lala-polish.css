@@ -97,6 +97,34 @@ body {
   #collection-6989e82883d7eb240f7d7043 .fe-block-yui_3_17_2_1_1742749145870_2220 { grid-row: 38 / 39 !important; }
 }
 
+/* Holiday closure line under Opening hours (class lala-closures, added Dec 2026 for
+   24-27.12 and 6-17.1). The mobile footer rows above are fixed at 24px, so a fifth
+   hours line ran into "Service in languages". While the line is on the page, the
+   hours block gets one more row and everything under it moves down one row. The
+   line removes itself after 17.1.2027 and these rules then match nothing. */
+@media (max-width: 767px) {
+  section[data-section-id="67dc02dfc6808548e4c5e749"] .fluid-engine:has(.lala-closures) { grid-template-rows: repeat(29, 24px) !important; }
+  section[data-section-id="67dc02dfc6808548e4c5e749"] .fluid-engine:has(.lala-closures) .fe-block-7080e82f7dc7d52c18f8 { grid-row: 15 / 23 !important; }
+  section[data-section-id="67dc02dfc6808548e4c5e749"] .fluid-engine:has(.lala-closures) .fe-block-yui_3_17_2_1_1743163195830_45046 { grid-row: 23 / 25 !important; }
+  section[data-section-id="67dc02dfc6808548e4c5e749"] .fluid-engine:has(.lala-closures) .fe-block-yui_3_17_2_1_1743163195830_45464,
+  section[data-section-id="67dc02dfc6808548e4c5e749"] .fluid-engine:has(.lala-closures) .fe-block-44beaf53ea176f18f3cc,
+  section[data-section-id="67dc02dfc6808548e4c5e749"] .fluid-engine:has(.lala-closures) .fe-block-38d78d35fb058f4c4d9a,
+  section[data-section-id="67dc02dfc6808548e4c5e749"] .fluid-engine:has(.lala-closures) .fe-block-e881b38985fed0837b6d,
+  section[data-section-id="67dc02dfc6808548e4c5e749"] .fluid-engine:has(.lala-closures) .fe-block-c57aa9ae05e49fef4e83 { grid-row: 25 / 26 !important; }
+  section[data-section-id="67dc02dfc6808548e4c5e749"] .fluid-engine:has(.lala-closures) .fe-block-f8378be50c8018e7f63f { grid-row: 26 / 27 !important; }
+  section[data-section-id="67dc02dfc6808548e4c5e749"] .fluid-engine:has(.lala-closures) .fe-block-yui_3_17_2_1_1742749145870_2220 { grid-row: 29 / 30 !important; }
+  #collection-6989e82883d7eb240f7d7043 section[data-section-id="67dc02dfc6808548e4c5e749"] .fluid-engine:has(.lala-closures) { grid-template-rows: repeat(39, 24px) !important; }
+  #collection-6989e82883d7eb240f7d7043 section[data-section-id="67dc02dfc6808548e4c5e749"] .fluid-engine:has(.lala-closures) .fe-block-7080e82f7dc7d52c18f8 { grid-row: 25 / 33 !important; }
+  #collection-6989e82883d7eb240f7d7043 section[data-section-id="67dc02dfc6808548e4c5e749"] .fluid-engine:has(.lala-closures) .fe-block-yui_3_17_2_1_1743163195830_45046 { grid-row: 33 / 35 !important; }
+  #collection-6989e82883d7eb240f7d7043 section[data-section-id="67dc02dfc6808548e4c5e749"] .fluid-engine:has(.lala-closures) .fe-block-yui_3_17_2_1_1743163195830_45464,
+  #collection-6989e82883d7eb240f7d7043 section[data-section-id="67dc02dfc6808548e4c5e749"] .fluid-engine:has(.lala-closures) .fe-block-44beaf53ea176f18f3cc,
+  #collection-6989e82883d7eb240f7d7043 section[data-section-id="67dc02dfc6808548e4c5e749"] .fluid-engine:has(.lala-closures) .fe-block-38d78d35fb058f4c4d9a,
+  #collection-6989e82883d7eb240f7d7043 section[data-section-id="67dc02dfc6808548e4c5e749"] .fluid-engine:has(.lala-closures) .fe-block-e881b38985fed0837b6d,
+  #collection-6989e82883d7eb240f7d7043 section[data-section-id="67dc02dfc6808548e4c5e749"] .fluid-engine:has(.lala-closures) .fe-block-c57aa9ae05e49fef4e83 { grid-row: 35 / 36 !important; }
+  #collection-6989e82883d7eb240f7d7043 section[data-section-id="67dc02dfc6808548e4c5e749"] .fluid-engine:has(.lala-closures) .fe-block-f8378be50c8018e7f63f { grid-row: 36 / 37 !important; }
+  #collection-6989e82883d7eb240f7d7043 section[data-section-id="67dc02dfc6808548e4c5e749"] .fluid-engine:has(.lala-closures) .fe-block-yui_3_17_2_1_1742749145870_2220 { grid-row: 39 / 40 !important; }
+}
+
 /* --- Footer map: clickable + "View on Google Maps" caption ----------------
    The map embed is now queried by address so the pin lands on the real
    storefront. Make the whole map a click target that opens the Google Business
